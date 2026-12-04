@@ -23,4 +23,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Xash3D FWGS"
+include(":composeApp")
 include(":app")
+include(":desktopApp")

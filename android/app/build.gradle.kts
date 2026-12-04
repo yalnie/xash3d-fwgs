@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit
 
 plugins {
 	alias(libs.plugins.android.application)
+	alias(libs.plugins.compose.compiler)
 }
 
 extensions.configure<ApplicationExtension> {
@@ -58,6 +59,7 @@ extensions.configure<ApplicationExtension> {
 	buildFeatures {
 		viewBinding = true
 		buildConfig = true
+		compose = true
 	}
 
 	signingConfigs {
@@ -128,15 +130,11 @@ extensions.configure<ApplicationExtension> {
 }
 
 dependencies {
+	implementation(project(":composeApp"))
+	implementation(libs.activity.compose)
 	implementation(libs.material)
 
 	implementation(libs.appcompat)
-	implementation(libs.navigation.runtime.ktx)
-	implementation(libs.navigation.fragment.ktx)
-	implementation(libs.navigation.ui.ktx)
-	implementation(libs.preference.ktx)
-	implementation(libs.recyclerview)
-	implementation(libs.swiperefreshlayout)
 
 	implementation(libs.acra.http)
 }

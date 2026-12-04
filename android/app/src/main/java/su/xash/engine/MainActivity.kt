@@ -7,19 +7,16 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.widget.TextView
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavController
-import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.AppBarConfiguration
-import androidx.navigation.ui.navigateUp
-import androidx.navigation.ui.setupActionBarWithNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
-import su.xash.engine.databinding.ActivityMainBinding
 import su.xash.engine.model.AppUpdater
+import su.xash.engine.ui.XashApp
 import su.xash.engine.util.CrashReports
 import su.xash.engine.util.dialogContentView
 import su.xash.engine.util.monospaceTextView
@@ -30,36 +27,42 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
-	private lateinit var binding: ActivityMainBinding
-	private lateinit var appBarConfiguration: AppBarConfiguration
-	private lateinit var navController: NavController
+	private lateinit var platformBridge: AndroidPlatformBridge
+
+	private val openDocumentTreeLauncher = registerForActivityResult(
+		ActivityResultContracts.OpenDocumentTree()
+	) { uri ->
+		platformBridge.handlePickedTreeUri(uri)
+	}
+
+	private val requestPermissionLauncher = registerForActivityResult(
+		ActivityResultContracts.RequestMultiplePermissions()
+	) { }
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
-		binding = ActivityMainBinding.inflate(layoutInflater)
-		setContentView(binding.root)
+		platformBridge = AndroidPlatformBridge(
+			activity = this,
+			openDocumentTreeLauncher = openDocumentTreeLauncher,
+			requestPermissionLauncher = requestPermissionLauncher,
+			onCheckUpdatesManually = { checkForUpdatesManually() },
+			onAppStartedCallback = {
+				CrashReports.prune(this)
+				showPendingCrashReport()
+				checkForEngineUpdate()
+			},
+		)
 
-		setSupportActionBar(binding.toolbar)
-
-		val navHostFragment =
-			supportFragmentManager.findFragmentById(R.id.fragmentContainerView) as NavHostFragment
-		navController = navHostFragment.navController
-		appBarConfiguration = AppBarConfiguration(navController.graph)
-		setupActionBarWithNavController(navController, appBarConfiguration)
-
-		CrashReports.prune(this)
-		showPendingCrashReport()
-
-		checkForEngineUpdate()
+		setContent {
+			XashApp(platformBridge)
+		}
 	}
 
 	private fun checkForEngineUpdate() {
 		val prefs = getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE)
 		val now = System.currentTimeMillis()
 		val installedDays = BuildConfig.VERSION_CODE / 10000
-		// Once the pending update is 2 weeks newer than the installed build, nag on
-		// every launch: reuse the last known remote build to skip the interval gate.
 		val maxNag = prefs.getInt(KEY_REMOTE_BUILDNUM, -1) - installedDays >= MAX_NAG_STALENESS_DAYS
 		if (!maxNag && now - prefs.getLong(KEY_LAST_CHECK, 0L) < CHECK_INTERVAL_MS)
 			return
@@ -85,8 +88,6 @@ class MainActivity : AppCompatActivity() {
 		}
 	}
 
-	// Snooze shrinks the longer the user keeps skipping: 12h at first, linearly
-	// down to 0 after 2 days of skipping (then it nags at every check).
 	private fun snoozeFor(elapsedMs: Long): Long {
 		val factor = (1.0 - elapsedMs.toDouble() / DISMISS_ESCALATION_MS).coerceIn(0.0, 1.0)
 		return (DISMISS_SNOOZE_START_MS * factor).toLong()
@@ -96,7 +97,6 @@ class MainActivity : AppCompatActivity() {
 		val now = System.currentTimeMillis()
 		val prevBuild = prefs.getInt(KEY_DISMISSED_BUILDNUM, -1)
 		val prevFirst = prefs.getLong(KEY_FIRST_DISMISS_TIME, 0L)
-		// A newer build restarts the escalation clock; the same build keeps counting.
 		val firstDismiss = if (remoteBuildNum > prevBuild || prevFirst == 0L) now else prevFirst
 		val snooze = snoozeFor(now - firstDismiss)
 		prefs.edit()
@@ -106,8 +106,6 @@ class MainActivity : AppCompatActivity() {
 			.apply()
 	}
 
-	// Manual check from Settings: bypasses the interval and "later" gates and
-	// always reports back, so the user gets feedback ("up to date" / failure).
 	fun checkForUpdatesManually() {
 		val view = LayoutInflater.from(this).inflate(R.layout.dialog_download_progress, null)
 		view.findViewById<TextView>(R.id.downloadStatus).text = getString(R.string.engine_update_checking)
@@ -170,10 +168,6 @@ class MainActivity : AppCompatActivity() {
 
 		MaterialAlertDialogBuilder(this)
 			.setTitle(R.string.engine_update_available)
-			// Message and changelog share one custom view: with both setMessage()
-			// and setView() the dialog layout stops prioritizing the buttons, and
-			// a long changelog pushes them off screen. As a single view the
-			// buttons are measured first and the changelog shrinks and scrolls.
 			.setView(dialogContentView(
 				this,
 				getString(R.string.engine_update_message, remoteBuildNum),
@@ -215,16 +209,11 @@ class MainActivity : AppCompatActivity() {
 					try {
 						startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES))
 					} catch (_: ActivityNotFoundException) {
-						// no settings screen — nothing more we can do
 					}
 				}
 			}
 			.setNegativeButton(android.R.string.cancel, null)
 			.show()
-	}
-
-	override fun onSupportNavigateUp(): Boolean {
-		return navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
 	}
 
 	private fun showPendingCrashReport() {
