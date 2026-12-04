@@ -139,3 +139,31 @@ fun GamePathPreferenceCard(
 		}
 	}
 }
+
+@Composable
+fun PlainPreferenceRow(
+	title: String,
+	summary: String? = null,
+	enabled: Boolean = true,
+	onClick: (() -> Unit)? = null,
+	modifier: Modifier = Modifier,
+) {
+	Column(
+		modifier = modifier
+			.fillMaxWidth()
+			.then(if (enabled && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+			.padding(horizontal = 16.dp, vertical = 14.dp)
+	) {
+		Text(
+			text = title,
+			style = MaterialTheme.typography.titleMedium,
+		)
+		if (!summary.isNullOrEmpty()) {
+			Text(
+				text = summary,
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
+	}
+}

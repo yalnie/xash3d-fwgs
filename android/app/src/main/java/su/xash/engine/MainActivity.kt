@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import android.view.LayoutInflater
-import android.widget.TextView
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -18,6 +16,7 @@ import kotlinx.coroutines.launch
 import su.xash.engine.model.AppUpdater
 import su.xash.engine.ui.XashApp
 import su.xash.engine.util.CrashReports
+import su.xash.engine.util.createDownloadProgressView
 import su.xash.engine.util.dialogContentView
 import su.xash.engine.util.monospaceTextView
 import su.xash.engine.util.showDownloadProgressDialog
@@ -107,8 +106,7 @@ class MainActivity : AppCompatActivity() {
 	}
 
 	fun checkForUpdatesManually() {
-		val view = LayoutInflater.from(this).inflate(R.layout.dialog_download_progress, null)
-		view.findViewById<TextView>(R.id.downloadStatus).text = getString(R.string.engine_update_checking)
+		val (view, _, _) = createDownloadProgressView(this, getString(R.string.engine_update_checking))
 		val dialog = MaterialAlertDialogBuilder(this)
 			.setTitle(R.string.engine_update_checking)
 			.setView(view)

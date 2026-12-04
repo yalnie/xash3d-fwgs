@@ -25,8 +25,8 @@ import su.xash.engine.shared.resources.game_data_location_empty_title
 import su.xash.engine.shared.resources.game_data_location_use_anyway
 import su.xash.engine.shared.resources.preferences_use_icons
 import su.xash.engine.ui.components.GamePathPreferenceCard
+import su.xash.engine.ui.components.PlainPreferenceRow
 import su.xash.engine.ui.components.SwitchPreferenceCard
-import su.xash.engine.ui.components.TextPreferenceCard
 import su.xash.engine.ui.library.LibraryViewModel
 
 @Composable
@@ -94,7 +94,7 @@ fun AppSettingsScreen(
 
 		if (platform.isAndroid) {
 			item {
-				TextPreferenceCard(
+				PlainPreferenceRow(
 					title = stringResource(Res.string.crash_logs),
 					onClick = onOpenCrashLogs,
 				)
@@ -103,7 +103,7 @@ fun AppSettingsScreen(
 
 		if (platform.isAutoUpdateEnabled) {
 			item {
-				TextPreferenceCard(
+				PlainPreferenceRow(
 					title = stringResource(Res.string.check_updates),
 					onClick = { platform.checkForUpdatesManually() },
 				)

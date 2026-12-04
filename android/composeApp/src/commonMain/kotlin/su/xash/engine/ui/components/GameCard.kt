@@ -4,11 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,7 +67,7 @@ fun GameCard(
 					.align(Alignment.BottomStart)
 					.padding(8.dp)
 					.height(48.dp)
-					.then(if (showButtons) Modifier.padding(end = 104.dp) else Modifier),
+					.then(if (showButtons) Modifier.padding(end = 88.dp) else Modifier),
 				colors = CardDefaults.cardColors(containerColor = HlGrey),
 			) {
 				Row(
@@ -78,10 +81,9 @@ fun GameCard(
 							bitmap = game.icon,
 							contentDescription = null,
 							contentScale = ContentScale.Fit,
-							modifier = Modifier
-								.fillMaxHeight()
-								.padding(end = 8.dp),
+							modifier = Modifier.size(28.dp),
 						)
+						Spacer(Modifier.width(8.dp))
 					}
 					Text(
 						text = game.title,
@@ -102,18 +104,26 @@ fun GameCard(
 					colors = CardDefaults.cardColors(containerColor = HlGrey),
 				) {
 					Row(verticalAlignment = Alignment.CenterVertically) {
-						IconButton(onClick = { onLaunchClick?.invoke() }) {
+						IconButton(
+							onClick = { onLaunchClick?.invoke() },
+							modifier = Modifier.size(40.dp),
+						) {
 							Icon(
 								painter = painterResource(Res.drawable.ic_baseline_play_arrow_24),
 								contentDescription = null,
 								tint = HlOrange,
+								modifier = Modifier.size(24.dp),
 							)
 						}
-						IconButton(onClick = { onSettingsClick?.invoke() }) {
+						IconButton(
+							onClick = { onSettingsClick?.invoke() },
+							modifier = Modifier.size(40.dp),
+						) {
 							Icon(
 								painter = painterResource(Res.drawable.ic_baseline_settings_24),
 								contentDescription = null,
 								tint = HlOrange,
+								modifier = Modifier.size(24.dp),
 							)
 						}
 					}

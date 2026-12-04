@@ -30,7 +30,7 @@ import su.xash.engine.shared.resources.crash_log_delete
 import su.xash.engine.shared.resources.crash_logs_empty
 import su.xash.engine.shared.resources.crash_send_to_developers
 import su.xash.engine.shared.resources.crash_share
-import su.xash.engine.ui.components.TextPreferenceCard
+import su.xash.engine.ui.components.PlainPreferenceRow
 
 @Composable
 fun CrashLogsScreen(platform: PlatformBridge) {
@@ -44,14 +44,14 @@ fun CrashLogsScreen(platform: PlatformBridge) {
 	) {
 		if (logs.isEmpty()) {
 			item {
-				TextPreferenceCard(
+				PlainPreferenceRow(
 					title = stringResource(Res.string.crash_logs_empty),
 					enabled = false,
 				)
 			}
 		} else {
 			items(logs, key = { it.id }) { entry ->
-				TextPreferenceCard(
+				PlainPreferenceRow(
 					title = entry.formattedDate,
 					summary = entry.dirName,
 					onClick = { selectedEntry = entry },

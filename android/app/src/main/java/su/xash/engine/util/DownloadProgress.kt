@@ -2,13 +2,42 @@ package su.xash.engine.util
 
 import android.content.Context
 import android.text.format.Formatter
-import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.textview.MaterialTextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import su.xash.engine.R
+
+fun createDownloadProgressView(ctx: Context, initialStatus: String): Triple<LinearLayout, TextView, LinearProgressIndicator> {
+	val dp = ctx.resources.displayMetrics.density
+	val padH = (24 * dp).toInt()
+	val padB = (8 * dp).toInt()
+	val topMargin = (16 * dp).toInt()
+
+	val container = LinearLayout(ctx).apply {
+		orientation = LinearLayout.VERTICAL
+		setPadding(padH, 0, padH, padB)
+	}
+	val statusText = MaterialTextView(ctx).apply {
+		text = initialStatus
+	}
+	val progressBar = LinearProgressIndicator(ctx).apply {
+		isIndeterminate = true
+		layoutParams = LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.WRAP_CONTENT,
+		).apply {
+			this.topMargin = topMargin
+		}
+	}
+	container.addView(statusText, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+	container.addView(progressBar)
+	return Triple(container, statusText, progressBar)
+}
 
 fun showDownloadProgressDialog(
 	ctx: Context,
@@ -18,9 +47,7 @@ fun showDownloadProgressDialog(
 	download: suspend ((Long, Long) -> Unit) -> Result<Unit>,
 	onSuccess: (() -> Unit)? = null,
 ) {
-	val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_download_progress, null)
-	val progressBar = view.findViewById<LinearProgressIndicator>(R.id.downloadProgress)
-	val statusText = view.findViewById<TextView>(R.id.downloadStatus)
+	val (view, statusText, progressBar) = createDownloadProgressView(ctx, ctx.getString(R.string.downloading))
 
 	val dialog = MaterialAlertDialogBuilder(ctx)
 		.setTitle(titleRes)

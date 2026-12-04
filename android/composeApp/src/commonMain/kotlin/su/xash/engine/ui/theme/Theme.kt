@@ -15,21 +15,9 @@ val HlGrey = Color(0xFF292929)
 private val XashColorScheme = darkColorScheme(
 	primary = HlOrange,
 	onPrimary = HlDarkGrey,
-	secondary = HlOrange,
-	onSecondary = HlDarkGrey,
 	background = HlDarkGrey,
-	onBackground = Color.White,
 	surface = HlGrey,
-	onSurface = Color.White,
 	surfaceVariant = HlGrey,
-	onSurfaceVariant = Color(0xFFCAC4D0),
-	surfaceContainerLowest = HlDarkGrey,
-	surfaceContainerLow = HlGrey,
-	surfaceContainer = HlGrey,
-	surfaceContainerHigh = HlGrey,
-	surfaceContainerHighest = HlGrey,
-	error = ValveRed,
-	onError = Color.White,
 )
 
 @Composable
