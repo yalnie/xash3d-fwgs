@@ -57,7 +57,6 @@ extensions.configure<ApplicationExtension> {
 	}
 
 	buildFeatures {
-		viewBinding = true
 		buildConfig = true
 		compose = true
 	}
