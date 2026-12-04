@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import su.xash.engine.util.TgaReader
 import su.xash.engine.util.pixelsToImageBitmap
 
-object BackgroundBitmap {
+object KmpBackgroundBitmap {
 	private const val BACKGROUND_ROWS = 3
 	private const val BACKGROUND_COLUMNS = 4
 	private const val BACKGROUND_WIDTH = 800

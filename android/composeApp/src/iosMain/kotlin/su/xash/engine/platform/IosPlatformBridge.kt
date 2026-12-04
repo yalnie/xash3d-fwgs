@@ -20,7 +20,7 @@ import platform.UIKit.UIDocumentPickerViewController
 import platform.UniformTypeIdentifiers.UTTypeFolder
 import platform.darwin.NSObject
 import platform.posix.memcpy
-import su.xash.engine.model.BackgroundBitmap
+import su.xash.engine.model.KmpBackgroundBitmap
 import su.xash.engine.util.decodeImageBytes
 
 class IosPlatformBridge(
@@ -184,13 +184,13 @@ class IosPlatformBridge(
 	private fun computeBackgroundSignature(dirPath: String): String? {
 		val layoutPath = findLayoutPath(dirPath)
 		return if (layoutPath == null) {
-			BackgroundBitmap.defaultTilePaths().joinToString("|") { rel ->
+			KmpBackgroundBitmap.defaultTilePaths().joinToString("|") { rel ->
 				val p = "$dirPath/$rel"
 				"$p:${fileManager.fileExistsAtPath(p)}"
 			}
 		} else {
 			val text = readTextFile(layoutPath) ?: return null
-			val layout = BackgroundBitmap.parseLayoutText(text)
+			val layout = KmpBackgroundBitmap.parseLayoutText(text)
 			(listOf(layoutPath) + layout.tiles.map { "$dirPath/${it.relativePath}" }).joinToString("|") { p ->
 				"$p:${fileManager.fileExistsAtPath(p)}"
 			}
@@ -201,11 +201,11 @@ class IosPlatformBridge(
 		val layoutPath = findLayoutPath(dirPath)
 		val provider: (String) -> ByteArray? = { rel -> readBytes("$dirPath/$rel") }
 		return if (layoutPath == null) {
-			BackgroundBitmap.composeDefaultGrid(provider)
+			KmpBackgroundBitmap.composeDefaultGrid(provider)
 		} else {
 			val text = readTextFile(layoutPath) ?: return null
-			val layout = BackgroundBitmap.parseLayoutText(text)
-			BackgroundBitmap.composeFromLayout(layout, provider)
+			val layout = KmpBackgroundBitmap.parseLayoutText(text)
+			KmpBackgroundBitmap.composeFromLayout(layout, provider)
 		}
 	}
 

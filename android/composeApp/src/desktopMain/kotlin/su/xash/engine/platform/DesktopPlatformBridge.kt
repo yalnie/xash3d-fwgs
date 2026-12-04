@@ -3,7 +3,7 @@ package su.xash.engine.platform
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import su.xash.engine.model.BackgroundBitmap
+import su.xash.engine.model.KmpBackgroundBitmap
 import su.xash.engine.util.TgaReader
 import su.xash.engine.util.decodeImageBytes
 import java.awt.Desktop
@@ -157,9 +157,9 @@ class DesktopPlatformBridge : PlatformBridge {
 	private fun computeBackgroundSignature(dir: File): String {
 		val bgLayout = findLayoutFile(dir)
 		val files = if (bgLayout == null) {
-			BackgroundBitmap.defaultTilePaths().map { File(dir, it) }
+			KmpBackgroundBitmap.defaultTilePaths().map { File(dir, it) }
 		} else {
-			val layout = BackgroundBitmap.parseLayoutText(bgLayout.readText())
+			val layout = KmpBackgroundBitmap.parseLayoutText(bgLayout.readText())
 			listOf(bgLayout) + layout.tiles.map { File(dir, it.relativePath) }
 		}
 		return files.joinToString("|") {
@@ -174,10 +174,10 @@ class DesktopPlatformBridge : PlatformBridge {
 			if (f.isFile) f.readBytes() else null
 		}
 		return if (bgLayout == null) {
-			BackgroundBitmap.composeDefaultGrid(provider)
+			KmpBackgroundBitmap.composeDefaultGrid(provider)
 		} else {
-			val layout = BackgroundBitmap.parseLayoutText(bgLayout.readText())
-			BackgroundBitmap.composeFromLayout(layout, provider)
+			val layout = KmpBackgroundBitmap.parseLayoutText(bgLayout.readText())
+			KmpBackgroundBitmap.composeFromLayout(layout, provider)
 		}
 	}
 
