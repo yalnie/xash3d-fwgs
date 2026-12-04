@@ -47,6 +47,7 @@ class AndroidPlatformBridge(
 	private var pendingPickCallback: ((PickDirOutcome) -> Unit)? = null
 
 	override val isAndroid: Boolean = true
+	override val isCrashLogsSupported: Boolean = true
 	override val isAutoUpdateEnabled: Boolean = BuildConfig.ENABLE_AUTO_UPDATE
 	override val defaultGamePath: String
 		get() = Prefs.defaultGamePath.absolutePath

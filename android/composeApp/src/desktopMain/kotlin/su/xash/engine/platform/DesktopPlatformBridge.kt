@@ -1,27 +1,44 @@
 package su.xash.engine.platform
 
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import su.xash.engine.model.KmpBackgroundBitmap
-import su.xash.engine.util.TgaReader
 import su.xash.engine.util.decodeImageBytes
 import java.awt.Desktop
 import java.io.File
 import java.io.IOException
 import java.net.URI
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.prefs.Preferences
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
 
-class DesktopPlatformBridge : PlatformBridge {
+class DesktopPlatformBridge(
+	private val onWindowVisibleChange: (Boolean) -> Unit = {},
+) : PlatformBridge {
+
 	private val rootPrefs: Preferences =
 		Preferences.userRoot().node("su/xash/engine/app_preferences")
+	private val downloader = DesktopGameLibDownloader()
+	private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
 	override val isAndroid: Boolean = false
+	override val isCrashLogsSupported: Boolean = true
 	override val isAutoUpdateEnabled: Boolean = false
 	override val defaultGamePath: String
 		get() = File(System.getProperty("user.home"), "xash").absolutePath
+
+	private val crashHistoryDir: File
+		get() = File(System.getProperty("user.home"), ".xash3d-fwgs/crashes/history")
 
 	override fun getGamePath(): String =
 		rootPrefs.get("game_path", null) ?: defaultGamePath
@@ -182,8 +199,75 @@ class DesktopPlatformBridge : PlatformBridge {
 	}
 
 	override fun launchGame(game: GameInfo, onUiEvent: (UiEvent) -> Unit) {
+		val gameDir = File(game.basedirPath)
+		val baseDir = gameDir.parentFile ?: File(getGamePath())
+
+		if (!downloader.isSupportedPlatform() || downloader.isDownloaded(gameDir)) {
+			startEngineProcess(game, baseDir, onUiEvent)
+			return
+		}
+
+		scope.launch {
+			when (val lookup = downloader.lookupBuild(game.dirName)) {
+				is DesktopGameLibDownloader.Lookup.Available -> {
+					var downloadJob: Job? = null
+					downloadJob = scope.launch {
+						onUiEvent(
+							UiEvent.DownloadProgress(
+								title = "Downloading Game Libraries",
+								status = "Downloading…",
+								progress = null,
+								onCancel = { downloadJob?.cancel() },
+							)
+						)
+						val result = downloader.download(game.dirName, baseDir) { downloaded, total ->
+							val pct = if (total > 0) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else null
+							val status = if (total > 0) {
+								"Downloading… ${formatSize(downloaded)} / ${formatSize(total)}"
+							} else {
+								"Downloading… ${formatSize(downloaded)}"
+							}
+							onUiEvent(
+								UiEvent.DownloadProgress(
+									title = "Downloading Game Libraries",
+									status = status,
+									progress = pct,
+									onCancel = { downloadJob?.cancel() },
+								)
+							)
+						}
+						if (result.isSuccess) {
+							startEngineProcess(game, baseDir, onUiEvent)
+						} else {
+							onUiEvent(
+								UiEvent.MessageDialog(
+									title = "Download Failed",
+									message = result.exceptionOrNull()?.message
+										?: "An error occurred while downloading game libraries.",
+								)
+							)
+						}
+					}
+				}
+				is DesktopGameLibDownloader.Lookup.NotInManifest -> {
+					startEngineProcess(game, baseDir, onUiEvent)
+				}
+				is DesktopGameLibDownloader.Lookup.Error -> {
+					onUiEvent(
+						UiEvent.ConfirmDialog(
+							title = "Cannot reach game library server",
+							message = "Failed to download the build manifest:\n\n${lookup.cause.message ?: lookup.cause::class.simpleName}\n\nYou can launch the engine anyway, but it likely won't find the game DLLs.",
+							confirmLabel = "Launch anyway",
+							onConfirm = { startEngineProcess(game, baseDir, onUiEvent) },
+						)
+					)
+				}
+			}
+		}
+	}
+
+	private fun startEngineProcess(game: GameInfo, baseDir: File, onUiEvent: (UiEvent) -> Unit) {
 		val settings = getGameSettings(game.dirName)
-		val baseDir = File(game.basedirPath).parentFile ?: File(getGamePath())
 		val exe = findXashExecutable(baseDir)
 
 		if (exe == null) {
@@ -207,14 +291,52 @@ class DesktopPlatformBridge : PlatformBridge {
 			args += extra.split(Regex("\\s+"))
 		}
 
-		try {
-			ProcessBuilder(args).apply {
-				directory(baseDir)
-				environment()["XASH3D_BASEDIR"] = baseDir.absolutePath
-				inheritIO()
-			}.start()
-		} catch (e: Exception) {
-			onUiEvent(UiEvent.LaunchError("Launch failed", e.message ?: e::class.simpleName.orEmpty()))
+		scope.launch(Dispatchers.IO) {
+			try {
+				val process = ProcessBuilder(args).apply {
+					directory(baseDir)
+					environment()["XASH3D_BASEDIR"] = baseDir.absolutePath
+					redirectErrorStream(true)
+				}.start()
+
+				onWindowVisibleChange(false)
+
+				val output = runCatching {
+					process.inputStream.bufferedReader().use { it.readText() }
+				}.getOrDefault("")
+
+				val exitCode = process.waitFor()
+				if (exitCode != 0) {
+					recordCrashLog(game, args, exitCode, output)
+				}
+				onWindowVisibleChange(true)
+			} catch (e: Exception) {
+				onWindowVisibleChange(true)
+				onUiEvent(UiEvent.LaunchError("Launch failed", e.message ?: e::class.simpleName.orEmpty()))
+			}
+		}
+	}
+
+	private fun recordCrashLog(game: GameInfo, args: List<String>, exitCode: Int, output: String) {
+		runCatching {
+			val ts = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+			val entryDir = File(crashHistoryDir, "crash-$ts").apply { mkdirs() }
+
+			val summary = buildString {
+				append("Game: ").append(game.title).append(" (").append(game.dirName).append(")\n")
+				append("Exit code: ").append(exitCode).append('\n')
+				append("Command: ").append(args.joinToString(" ")).append('\n')
+				append("\n--- System info ---\n")
+				append("OS: ").append(System.getProperty("os.name")).append(" ")
+					.append(System.getProperty("os.version")).append('\n')
+				append("Arch: ").append(System.getProperty("os.arch")).append('\n')
+				append("Java: ").append(System.getProperty("java.version")).append('\n')
+				if (output.isNotBlank()) {
+					append("\n--- Engine output ---\n")
+					append(output.takeLast(16384))
+				}
+			}
+			File(entryDir, "crash.log").writeText(summary)
 		}
 	}
 
@@ -251,12 +373,18 @@ class DesktopPlatformBridge : PlatformBridge {
 
 	override fun getGameSettings(gameDirName: String): GameSettingsData {
 		val p = gamePrefs(gameDirName)
+		val source = downloader.getSourceInfo(gameDirName)
+		val downloadedAt = downloader.getDownloadTime(gameDirName).takeIf { it > 0L }
 		return GameSettingsData(
 			arguments = p.get("arguments", "-console -log"),
 			useVolumeButtons = p.getBoolean("use_volume_buttons", false),
 			enableYapbBots = p.getBoolean("enable_yapb_bots", true),
 			separateLibraries = p.getBoolean("separate_libraries", false),
 			packageName = getAppPackageName(),
+			sourceUrl = source?.url,
+			sourceBranch = source?.branch,
+			sourceCommit = source?.commit,
+			downloadedAtMs = downloadedAt,
 		)
 	}
 
@@ -300,12 +428,56 @@ class DesktopPlatformBridge : PlatformBridge {
 		}
 	}
 
-	override fun getCrashLogs(): List<CrashLogEntry> = emptyList()
-	override fun deleteCrashLog(entry: CrashLogEntry) = Unit
-	override fun sendCrashByEmail(entry: CrashLogEntry) = Unit
-	override fun shareCrash(entry: CrashLogEntry) = Unit
+	override fun getCrashLogs(): List<CrashLogEntry> {
+		val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+		return crashHistoryDir.listFiles()
+			?.filter { it.isDirectory }
+			?.sortedByDescending { it.lastModified() }
+			?.map { dir ->
+				val logFile = File(dir, "crash.log")
+				val summary = if (logFile.isFile) logFile.readText() else ""
+				CrashLogEntry(
+					id = dir.absolutePath,
+					dirName = dir.name,
+					formattedDate = fmt.format(Date(dir.lastModified())),
+					summary = summary,
+				)
+			}
+			?: emptyList()
+	}
+
+	override fun deleteCrashLog(entry: CrashLogEntry) {
+		File(entry.id).deleteRecursively()
+	}
+
+	override fun sendCrashByEmail(entry: CrashLogEntry) {
+		runCatching {
+			if (Desktop.isDesktopSupported()) {
+				val subject = URLEncoder.encode("Xash3D FWGS crash report", "UTF-8").replace("+", "%20")
+				val body = URLEncoder.encode(entry.summary.take(1500), "UTF-8").replace("+", "%20")
+				Desktop.getDesktop().mail(URI("mailto:?subject=$subject&body=$body"))
+			}
+		}
+	}
+
+	override fun shareCrash(entry: CrashLogEntry) {
+		runCatching {
+			if (Desktop.isDesktopSupported()) {
+				Desktop.getDesktop().open(File(entry.id))
+			}
+		}
+	}
+
 	override fun checkForUpdatesManually() = Unit
 	override fun onAppStarted() = Unit
+
+	private fun formatSize(bytes: Long): String {
+		if (bytes < 1024) return "$bytes B"
+		val kb = bytes / 1024.0
+		if (kb < 1024) return "%.1f KB".format(kb)
+		val mb = kb / 1024.0
+		return "%.1f MB".format(mb)
+	}
 
 	private fun checkIfGamedir(gamedir: File): File? {
 		return gamedir.listFiles()?.firstOrNull {

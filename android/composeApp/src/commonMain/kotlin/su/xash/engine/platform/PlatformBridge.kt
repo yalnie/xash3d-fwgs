@@ -42,10 +42,23 @@ sealed interface PickDirOutcome {
 sealed interface UiEvent {
 	data class MessageDialog(val title: String, val message: String) : UiEvent
 	data class LaunchError(val title: String, val message: String) : UiEvent
+	data class ConfirmDialog(
+		val title: String,
+		val message: String,
+		val confirmLabel: String,
+		val onConfirm: () -> Unit,
+	) : UiEvent
+	data class DownloadProgress(
+		val title: String,
+		val status: String,
+		val progress: Float?, // null = indeterminate
+		val onCancel: (() -> Unit)? = null,
+	) : UiEvent
 }
 
 interface PlatformBridge {
 	val isAndroid: Boolean
+	val isCrashLogsSupported: Boolean
 	val isAutoUpdateEnabled: Boolean
 	val defaultGamePath: String
 

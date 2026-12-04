@@ -67,7 +67,7 @@ fun GameCard(
 					.align(Alignment.BottomStart)
 					.padding(8.dp)
 					.height(48.dp)
-					.then(if (showButtons) Modifier.padding(end = 88.dp) else Modifier),
+					.then(if (showButtons) Modifier.padding(end = 104.dp) else Modifier),
 				colors = CardDefaults.cardColors(containerColor = HlGrey),
 			) {
 				Row(
@@ -104,26 +104,20 @@ fun GameCard(
 					colors = CardDefaults.cardColors(containerColor = HlGrey),
 				) {
 					Row(verticalAlignment = Alignment.CenterVertically) {
-						IconButton(
-							onClick = { onLaunchClick?.invoke() },
-							modifier = Modifier.size(40.dp),
-						) {
+						IconButton(onClick = { onLaunchClick?.invoke() }) {
 							Icon(
 								painter = painterResource(Res.drawable.ic_baseline_play_arrow_24),
 								contentDescription = null,
 								tint = HlOrange,
-								modifier = Modifier.size(24.dp),
+								modifier = Modifier.size(20.dp),
 							)
 						}
-						IconButton(
-							onClick = { onSettingsClick?.invoke() },
-							modifier = Modifier.size(40.dp),
-						) {
+						IconButton(onClick = { onSettingsClick?.invoke() }) {
 							Icon(
 								painter = painterResource(Res.drawable.ic_baseline_settings_24),
 								contentDescription = null,
 								tint = HlOrange,
-								modifier = Modifier.size(24.dp),
+								modifier = Modifier.size(20.dp),
 							)
 						}
 					}

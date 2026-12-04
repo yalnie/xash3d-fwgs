@@ -92,7 +92,7 @@ fun AppSettingsScreen(
 			)
 		}
 
-		if (platform.isAndroid) {
+		if (platform.isCrashLogsSupported) {
 			item {
 				PlainPreferenceRow(
 					title = stringResource(Res.string.crash_logs),

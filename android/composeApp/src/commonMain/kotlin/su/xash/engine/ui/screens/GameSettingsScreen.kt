@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import su.xash.engine.shared.resources.Res
@@ -32,6 +35,7 @@ import su.xash.engine.ui.components.GameCard
 import su.xash.engine.ui.components.SwitchPreferenceCard
 import su.xash.engine.ui.components.TextPreferenceCard
 import su.xash.engine.ui.library.LibraryViewModel
+import su.xash.engine.ui.theme.HlOrange
 
 @Composable
 fun GameSettingsScreen(viewModel: LibraryViewModel) {
@@ -137,10 +141,16 @@ fun GameSettingsScreen(viewModel: LibraryViewModel) {
 			onDismissRequest = { showArgsDialog = false },
 			title = { Text(stringResource(Res.string.game_settings_command_line)) },
 			text = {
-				OutlinedTextField(
+				TextField(
 					value = draft,
 					onValueChange = { draft = it },
 					singleLine = true,
+					colors = TextFieldDefaults.colors(
+						focusedContainerColor = Color.Transparent,
+						unfocusedContainerColor = Color.Transparent,
+						focusedIndicatorColor = HlOrange,
+						unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurfaceVariant,
+					),
 					modifier = Modifier.fillMaxWidth(),
 				)
 			},

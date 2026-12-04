@@ -1,12 +1,17 @@
 package su.xash.engine.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -61,21 +66,83 @@ fun LibraryScreen(
 		}
 	}
 
-	val currentEvent = uiEvent
-	if (currentEvent != null) {
-		val (title, message) = when (currentEvent) {
-			is UiEvent.MessageDialog -> currentEvent.title to currentEvent.message
-			is UiEvent.LaunchError -> currentEvent.title to currentEvent.message
+	when (val currentEvent = uiEvent) {
+		is UiEvent.MessageDialog -> {
+			AlertDialog(
+				onDismissRequest = { viewModel.clearUiEvent() },
+				title = { Text(currentEvent.title) },
+				text = { Text(currentEvent.message) },
+				confirmButton = {
+					TextButton(onClick = { viewModel.clearUiEvent() }) {
+						Text("OK")
+					}
+				},
+			)
 		}
-		AlertDialog(
-			onDismissRequest = { viewModel.clearUiEvent() },
-			title = { Text(title) },
-			text = { Text(message) },
-			confirmButton = {
-				TextButton(onClick = { viewModel.clearUiEvent() }) {
-					Text("OK")
-				}
-			},
-		)
+		is UiEvent.LaunchError -> {
+			AlertDialog(
+				onDismissRequest = { viewModel.clearUiEvent() },
+				title = { Text(currentEvent.title) },
+				text = { Text(currentEvent.message) },
+				confirmButton = {
+					TextButton(onClick = { viewModel.clearUiEvent() }) {
+						Text("OK")
+					}
+				},
+			)
+		}
+		is UiEvent.ConfirmDialog -> {
+			AlertDialog(
+				onDismissRequest = { viewModel.clearUiEvent() },
+				title = { Text(currentEvent.title) },
+				text = { Text(currentEvent.message) },
+				confirmButton = {
+					TextButton(onClick = {
+						viewModel.clearUiEvent()
+						currentEvent.onConfirm()
+					}) {
+						Text(currentEvent.confirmLabel)
+					}
+				},
+				dismissButton = {
+					TextButton(onClick = { viewModel.clearUiEvent() }) {
+						Text("Cancel")
+					}
+				},
+			)
+		}
+		is UiEvent.DownloadProgress -> {
+			AlertDialog(
+				onDismissRequest = {
+					currentEvent.onCancel?.invoke()
+					viewModel.clearUiEvent()
+				},
+				title = { Text(currentEvent.title) },
+				text = {
+					Column(modifier = Modifier.fillMaxWidth()) {
+						Text(currentEvent.status)
+						Spacer(Modifier.height(16.dp))
+						if (currentEvent.progress != null) {
+							LinearProgressIndicator(
+								progress = { currentEvent.progress },
+								modifier = Modifier.fillMaxWidth(),
+							)
+						} else {
+							LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+						}
+					}
+				},
+				confirmButton = {},
+				dismissButton = {
+					TextButton(onClick = {
+						currentEvent.onCancel?.invoke()
+						viewModel.clearUiEvent()
+					}) {
+						Text("Cancel")
+					}
+				},
+			)
+		}
+		null -> Unit
 	}
 }

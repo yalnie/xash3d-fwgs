@@ -26,6 +26,13 @@ kotlin {
 compose.desktop {
 	application {
 		mainClass = "su.xash.engine.MainKt"
+		jvmArgs(
+			"-Xms16m",
+			"-Xmx128m",
+			"-XX:+UseSerialGC",
+			"-XX:MinHeapFreeRatio=10",
+			"-XX:MaxHeapFreeRatio=20",
+		)
 
 		nativeDistributions {
 			targetFormats(

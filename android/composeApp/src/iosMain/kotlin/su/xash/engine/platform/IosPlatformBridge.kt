@@ -33,6 +33,7 @@ class IosPlatformBridge(
 	private var activePickerDelegate: NSObject? = null
 
 	override val isAndroid: Boolean = false
+	override val isCrashLogsSupported: Boolean = false
 	override val isAutoUpdateEnabled: Boolean = false
 
 	override val defaultGamePath: String
