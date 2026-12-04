@@ -36,7 +36,7 @@ compose.desktop {
 				TargetFormat.AppImage
 			)
 			packageName = "Xash3D FWGS"
-			packageVersion = "0.21.0"
+			packageVersion = "1.0.0"
 			description = "Xash3D FWGS Launcher"
 			vendor = "FWGS"
 			appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
